@@ -2,14 +2,19 @@
   --telemetry-space-inline: 4px;
   --telemetry-space-edge: 8px;
   --telemetry-space-group: 12px;
+  --telemetry-separator-right: 87px;
 
   position: relative;
   display: flex;
-  flex: 0 0 auto;
   align-items: center;
-  width: 367px;
+  /* As wide as its content, so a long host name does not push metrics under the buttons. */
+  width: fit-content;
+  min-width: 0;
+  max-width: 100%;
   height: var(--module-height);
   padding: var(--telemetry-space-inline) var(--telemetry-space-edge);
+  /* The separator and the buttons are positioned over this space. */
+  padding-right: calc(var(--telemetry-separator-right) + 1px + var(--telemetry-space-edge));
   border: 1px solid var(--border-standard);
   background: var(--surface-console);
   color: var(--text-primary);
@@ -92,7 +97,7 @@
 .telemetry-separator {
   position: absolute;
   top: 8px;
-  right: 87px;
+  right: var(--telemetry-separator-right);
   width: 1px;
   height: 22px;
   background: var(--border-soft);
