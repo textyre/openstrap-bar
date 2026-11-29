@@ -144,6 +144,9 @@ build() {
     -D USE_GTK4=OFF
     -D USE_LIBBACKTRACE=OFF
     -D USE_SOUP2=OFF
+    # One link at a time: linking the WebKit libraries in parallel with compiles runs out of memory.
+    -D CMAKE_JOB_POOLS=link=1
+    -D CMAKE_JOB_POOL_LINK=link
   )
 
   # Upstream prefers Clang
