@@ -1,0 +1,54 @@
+name: WebKitGTK package
+
+# Builds packaging/webkit2gtk-4.1 (Arch's webkit2gtk-4.1 with the bar's transparency fix).
+# A tag webkit2gtk-4.1-<pkgver>-<pkgrel> publishes the package as a release.
+on:
+  push:
+    tags: ["webkit2gtk-4.1-*"]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    container: archlinux:latest
+    timeout-minutes: 360
+    permissions:
+      contents: write
+    steps:
+      - name: Prepare the build system
+        run: |
+          pacman -Syu --noconfirm --needed base-devel git github-cli
+          useradd -m builder
+
+      - uses: actions/checkout@v4
+
+      - name: Install the package's dependencies
+        working-directory: packaging/webkit2gtk-4.1
+        run: |
+          deps=$(bash -c 'source PKGBUILD; printf "%s\n" "${depends[@]}" "${makedepends[@]}"')
+          pacman -S --noconfirm --needed $deps
+
+      # The source tarball's sha256 is pinned in the PKGBUILD; its PGP signature is not checked.
+      - name: Build the package
+        run: |
+          chown -R builder: packaging/webkit2gtk-4.1
+          su builder -c 'cd packaging/webkit2gtk-4.1 && CMAKE_BUILD_PARALLEL_LEVEL=4 makepkg --nodeps --skippgpcheck --noconfirm'
+          ls -l packaging/webkit2gtk-4.1/*.pkg.tar.zst
+          cd packaging/webkit2gtk-4.1 && sha256sum *.pkg.tar.zst | tee SHA256SUMS
+
+      - name: Upload the package
+        uses: actions/upload-artifact@v4
+        with:
+          name: webkit2gtk-4.1
+          path: |
+            packaging/webkit2gtk-4.1/*.pkg.tar.zst
+            packaging/webkit2gtk-4.1/SHA256SUMS
+
+      - name: Publish release
+        if: startsWith(github.ref, 'refs/tags/webkit2gtk-4.1-')
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          gh release create "$GITHUB_REF_NAME" packaging/webkit2gtk-4.1/*.pkg.tar.zst packaging/webkit2gtk-4.1/SHA256SUMS \
+            --title "$GITHUB_REF_NAME" --notes "Arch's webkit2gtk-4.1 with packaging/webkit2gtk-4.1/webkitgtk-transparent-backing-store.patch."
