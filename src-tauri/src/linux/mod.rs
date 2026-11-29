@@ -32,10 +32,24 @@ fn apply_width(window: &WebviewWindow, width: u16, reason: &str) -> tauri::Resul
     window_resize::apply(window, u32::from(width))
 }
 
+/// Chooses how WebKit hands its frames to the window, unless the user chose already.
+///
+/// The bar is transparent, and on WebKitGTK 2.54.3 two of the three ways break:
+/// - `WEBKIT_DISABLE_DMABUF_RENDERER=1` (CPU rendering) clears the whole frame and repaints only
+///   the damage, so everything that did not change disappears (https://webkit.org/b/324543; the
+///   2.54 branch still has the clear at the start of NonCompositedFrameRenderer::updateRendering).
+/// - GPU buffers stall on vmwgfx: the window keeps the shown buffer mapped, the kernel refuses
+///   to render with it (EBUSY), and no further frame arrives.
+///
+/// Accelerated rendering with frames passed through shared memory avoids both.
 pub fn prepare_webkit() {
-    if std::env::var_os("WEBKIT_DISABLE_DMABUF_RENDERER").is_none() {
-        std::env::set_var("WEBKIT_DISABLE_DMABUF_RENDERER", "1");
-        eprintln!("[openstrap-bar][webkit] disabled DMABUF renderer for reliable X11 compositing");
+    const DISABLE_DMABUF: &str = "WEBKIT_DISABLE_DMABUF_RENDERER";
+    const FORCE_SHM: &str = "WEBKIT_DMABUF_RENDERER_FORCE_SHM";
+
+    if std::env::var_os(DISABLE_DMABUF).is_none() && std::env::var_os(FORCE_SHM).is_none() {
+        std::env::set_var(DISABLE_DMABUF, "0");
+        std::env::set_var(FORCE_SHM, "1");
+        eprintln!("[openstrap-bar][webkit] frames go through shared memory");
     }
 }
 
