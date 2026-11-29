@@ -111,6 +111,9 @@ makedepends=(
   unifdef
   wayland-protocols
 )
+# No LTO and no debug package (makepkg.conf enables both): with them linking the WebKit libraries
+# needs more memory and hours more than a CI runner has, and the bar needs neither.
+options=(!debug !lto)
 source=(
   $url/releases/webkitgtk-$pkgver.tar.xz{,.asc}
   webkitgtk-transparent-backing-store.patch
