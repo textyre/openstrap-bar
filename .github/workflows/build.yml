@@ -1,0 +1,58 @@
+name: Build
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    # Built on Arch Linux so the binary links against the WebKitGTK 4.1 and GTK 3
+    # that Arch workstations run.
+    container: archlinux:latest
+    permissions:
+      contents: write
+    steps:
+      - name: Install build dependencies
+        run: |
+          pacman -Syu --noconfirm --needed \
+            base-devel git github-cli nodejs npm rust \
+            webkit2gtk-4.1 gtk3 libx11 libxcb
+
+      - uses: actions/checkout@v4
+
+      - name: Install JavaScript dependencies
+        run: npm ci
+
+      - name: Test the interface
+        run: npm test
+
+      - name: Build the interface
+        run: npm run build
+
+      - name: Build the bar
+        run: npx tauri build --no-bundle
+
+      - name: Package
+        run: |
+          install -Dm755 src-tauri/target/release/openstrap-bar pkg/usr/bin/openstrap-bar
+          tar -C pkg -cf openstrap-bar.tar usr
+          sha256sum openstrap-bar.tar | tee openstrap-bar.tar.sha256
+
+      - name: Upload build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: openstrap-bar
+          path: |
+            openstrap-bar.tar
+            openstrap-bar.tar.sha256
+
+      - name: Publish release
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          gh release create "$GITHUB_REF_NAME" openstrap-bar.tar openstrap-bar.tar.sha256 --generate-notes
