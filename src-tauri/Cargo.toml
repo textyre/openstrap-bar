@@ -1,0 +1,30 @@
+[package]
+name = "openstrap-bar"
+version = "0.1.0"
+description = "A web-powered system bar for i3"
+authors = ["OpenStrap"]
+edition = "2021"
+
+[lib]
+name = "openstrap_bar_lib"
+crate-type = ["rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+raw-window-handle = "0.6"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tauri = { version = "2", default-features = false, features = ["wry", "x11"] }
+
+[target.'cfg(target_os = "linux")'.dependencies]
+gtk = "0.18"
+x11rb = { version = "0.13", features = ["randr", "shape"] }
+
+[profile.release]
+strip = true
+lto = "fat"
+codegen-units = 1
+panic = "abort"
+opt-level = "z"

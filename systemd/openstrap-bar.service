@@ -1,0 +1,16 @@
+[Unit]
+Description=OpenStrap Bar
+After=graphical-session.target
+PartOf=graphical-session.target
+StartLimitIntervalSec=0
+
+[Service]
+Type=simple
+Environment=DISPLAY=:0
+WorkingDirectory=%h/.local/bin
+ExecStart=%h/.local/bin/openstrap-bar
+Restart=on-failure
+RestartSec=3
+
+[Install]
+WantedBy=default.target
