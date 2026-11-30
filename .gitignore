@@ -8,6 +8,5 @@ src-tauri/gen/
 # Local browser profiles, scratch builds and debugging output; never part of the project.
 .codex-*-profile*/
 .codex-*.pdf
-.webkit-build.img
 debug-artifacts/
 vite.config.ts.timestamp-*.mjs
